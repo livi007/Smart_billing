@@ -1,7 +1,7 @@
 import java.sql.*;
 import java.util.Scanner;
 
-public class App {
+public class SmartInventorySystem {
     public static void main(String[] args) {
         // Updated URL for your Inventory Database
         String url = "jdbc:mysql://localhost:3306/Smart Inventory & Billing System";
@@ -9,7 +9,7 @@ public class App {
         String password = "Livi2005@";
 
         try (Connection conn = DriverManager.getConnection(url, user, password);
-             Scanner scanner = new Scanner(System.in)) {
+                Scanner scanner = new Scanner(System.in)) {
 
             while (true) {
                 System.out.println("\n--- Smart Inventory Management ---");
@@ -41,7 +41,7 @@ public class App {
                     pstmt.setString(3, category);
                     pstmt.setDouble(4, price);
                     pstmt.setInt(5, reorder);
-                    
+
                     pstmt.executeUpdate();
                     System.out.println("✅ Product added to system!");
 
@@ -50,17 +50,17 @@ public class App {
                     System.out.println("\n--- Master Product List ---");
                     System.out.printf("%-5s | %-12s | %-20s | %-10s | %-8s\n", "ID", "SKU", "Name", "Price", "Reorder");
                     System.out.println("-------------------------------------------------------------------------");
-                    
+
                     Statement stmt = conn.createStatement();
                     ResultSet rs = stmt.executeQuery("SELECT * FROM Products");
 
                     while (rs.next()) {
-                        System.out.printf("%-5d | %-12s | %-20s | $%-9.2f | %-8d\n", 
-                            rs.getInt("product_id"), 
-                            rs.getString("sku"), 
-                            rs.getString("product_name"), 
-                            rs.getDouble("unit_price"),
-                            rs.getInt("reorder_level"));
+                        System.out.printf("%-5d | %-12s | %-20s | $%-9.2f | %-8d\n",
+                                rs.getInt("product_id"),
+                                rs.getString("sku"),
+                                rs.getString("product_name"),
+                                rs.getDouble("unit_price"),
+                                rs.getInt("reorder_level"));
                     }
                 } else if (choice == 3) {
                     System.out.println("Exiting Inventory System. Goodbye!");
