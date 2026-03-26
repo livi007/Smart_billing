@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartBilling Inventory</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --surface-color: rgba(22, 27, 34, 0.7);
+            --primary: #007bff;
+            --primary-glow: #007bffaa;
+            --secondary: #00f2fe;
+            --text-main: #f0f6fc;
+            --text-muted: #8b949e;
+            --border: rgba(255, 255, 255, 0.1);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 3rem 1rem;
+            background-image: radial-gradient(circle at top, #1a2233, #0d1117 60%);
+        }
+        header { text-align: center; margin-bottom: 3rem; }
+        h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 0 20px var(--primary-glow);
+        }
+        p.subtitle { color: var(--text-muted); font-size: 1.1rem; }
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 2rem;
+            width: 100%;
+            max-width: 1200px;
+        }
+        @media (max-width: 800px) {
+            .dashboard { grid-template-columns: 1fr; }
+        }
+        .card {
+            background: var(--surface-color);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(0, 123, 255, 0.1); }
+        .card h2 { margin-bottom: 1.5rem; font-size: 1.5rem; font-weight: 600; color: #fff; }
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.4rem; }
+        input {
+            width: 100%; padding: 0.8rem 1rem;
+            background: rgba(0,0,0,0.2); border: 1px solid var(--border);
+            border-radius: 8px; color: var(--text-main);
+            font-family: inherit; transition: border-color 0.3s;
+        }
+        input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 8px var(--primary-glow); }
+        button {
+            width: 100%; padding: 1rem;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border: none; border-radius: 8px; color: #fff;
+            font-weight: 600; font-size: 1rem; cursor: pointer;
+            transition: opacity 0.3s, transform 0.1s;
+            margin-top: 1rem;
+        }
+        button:hover { opacity: 0.9; }
+        button:active { transform: scale(0.98); }
+        
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th, td { padding: 1rem; border-bottom: 1px solid var(--border); }
+        th { font-weight: 600; color: var(--text-muted); text-transform: uppercase; font-size: 0.85rem; letter-spacing: 0.05em; }
+        tbody tr { transition: background-color 0.2s; }
+        tbody tr:hover { background-color: rgba(255,255,255,0.05); }
+        .price { font-family: monospace; color: var(--secondary); font-size: 1.1rem; }
+        .badge {
+            display: inline-block; padding: 0.3em 0.6em;
+            background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3);
+            border-radius: 4px; font-size: 0.8rem; color: var(--secondary);
+        }
+        #error-msg { color: #ff4d4d; font-size: 0.9rem; margin-top: 1rem; display: none; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>SmartBilling</h1>
+        <p class="subtitle">Next-gen Inventory Management</p>
+    </header>
+
+    <div class="dashboard">
+        <div class="card add-form">
+            <h2>Add New Product</h2>
+            <form id="productForm">
+                <div class="form-group">
+                    <label>SKU</label>
+                    <input type="text" id="sku" placeholder="e.g. AP-MCB-16" required>
+                </div>
+                <div class="form-group">
+                    <label>Product Name</label>
+                    <input type="text" id="name" placeholder="e.g. Apple MacBook Pro 16" required>
+                </div>
+                <div class="form-group">
+                    <label>Category</label>
+                    <input type="text" id="category" placeholder="Electronics" required>
+                </div>
+                <div class="form-group">
+                    <label>Unit Price ($)</label>
+                    <input type="number" id="price" step="0.01" placeholder="2499.00" required>
+                </div>
+                <div class="form-group">
+                    <label>Reorder Level</label>
+                    <input type="number" id="reorder" value="5" required>
+                </div>
+                <button type="submit">Deploy to Inventory</button>
+                <div id="error-msg"></div>
+            </form>
+        </div>
+
+        <div class="card inventory-list">
+            <h2>Live Inventory</h2>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>Product Details</th>
+                            <th>Price</th>
+                            <th>Stock Reorder</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventoryBody">
+                        <!-- Loaded dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function fetchProducts() {
+            try {
+                const res = await fetch('/api/products');
+                const products = await res.json();
+                const tbody = document.getElementById('inventoryBody');
+                tbody.innerHTML = '';
+                products.forEach(p => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><span class="badge">${p.sku}</span></td>
+                        <td>
+                            <div style="font-weight: 600">${p.name}</div>
+                            <div style="font-size: 0.85rem; color: var(--text-muted)">${p.category || 'N/A'}</div>
+                        </td>
+                        <td class="price">$${p.price.toFixed(2)}</td>
+                        <td style="color: var(--text-muted)">Min: ${p.reorder}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch(e) { console.error('Error fetching', e); }
+        }
+
+        document.getElementById('productForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = new URLSearchParams({
+                sku: document.getElementById('sku').value,
+                name: document.getElementById('name').value,
+                category: document.getElementById('category').value,
+                price: document.getElementById('price').value,
+                reorder: document.getElementById('reorder').value
+            });
+
+            const err = document.getElementById('error-msg');
+            err.style.display = 'none';
+
+            try {
+                const res = await fetch('/api/products', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: payload.toString()
+                });
+                if (!res.ok) {
+                    const msg = await res.text();
+                    throw new Error(msg);
+                }
+                document.getElementById('productForm').reset();
+                fetchProducts();
+            } catch(error) {
+                err.textContent = error.message;
+                err.style.display = 'block';
+            }
+        });
+
+        fetchProducts();
+    </script>
+</body>
+</html>
